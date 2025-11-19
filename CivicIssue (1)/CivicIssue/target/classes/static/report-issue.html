@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Report Issue - Civic Issue Tracker</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <header class="top-header">
+        <h1 class="app-title">🏛️ Report Civic Issue</h1>
+        <div class="header-actions">
+            <a href="javascript:void(0)" onclick="goBack()" class="btn-secondary">← Back</a>
+            <a href="/profile.html" class="btn-secondary">👤 Profile</a>
+            
+            <!-- Notification Bell -->
+            <div class="notification-bell-container">
+                <div id="notificationBell" class="notification-bell" onclick="toggleNotificationDropdown()">
+                    🔔
+                    <span id="notificationBadge" class="notification-badge" style="display: none;">0</span>
+                </div>
+                <div id="notificationDropdown" class="notification-dropdown">
+                    <div class="notification-header">
+                        <h3>🔔 Notifications</h3>
+                        <div class="notification-header-actions">
+                            <button class="btn-notification" onclick="event.stopPropagation(); markAllNotificationsAsRead()">Mark all read</button>
+                        </div>
+                    </div>
+                    <div id="notificationList" class="notification-list">
+                        <div class="notification-empty">
+                            <div class="notification-empty-icon">🔔</div>
+                            <p>No notifications yet</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="feed">
+        <div class="form-container">
+            <h2 style="margin-bottom: 1.5rem; color: var(--text-primary);">Report a New Issue</h2>
+            
+            <form id="reportIssueForm" enctype="multipart/form-data">
+                <div class="form-group">
+                    <label for="title">Title *</label>
+                    <input type="text" id="title" name="title" required placeholder="e.g., Broken Road at Main Street">
+                </div>
+
+                <div class="form-group">
+                    <label for="category">Category *</label>
+                    <select id="category" name="category" required>
+                        <option value="">Select Category</option>
+                        <option value="POTHOLES">Potholes</option>
+                        <option value="STREETLIGHT_FAILURE">Streetlight Failure</option>
+                        <option value="GARBAGE_DISPOSAL">Garbage Disposal</option>
+                        <option value="WATER_LEAKAGE">Water Leakage</option>
+                        <option value="NOISE_POLLUTION">Noise Pollution</option>
+                        <option value="ROAD_DAMAGE">Road Damage</option>
+                        <option value="DRAINAGE_ISSUE">Drainage Issue</option>
+                        <option value="OTHER">Other</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="description">Description *</label>
+                    <textarea id="description" name="description" rows="5" required placeholder="Describe the issue in detail..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="address">Address</label>
+                    <input type="text" id="address" name="address" placeholder="e.g., 123 Main Street, City">
+                </div>
+
+                <div class="form-group">
+                    <label>Location *</label>
+                    <div class="location-controls">
+                        <button type="button" id="getLocationBtn" class="btn-location">📍 Use My Current Location</button>
+                        <span id="locationStatus" class="location-status"></span>
+                    </div>
+                    <div class="location-inputs" style="display: none;">
+                        <input type="number" id="latitude" name="latitude" step="any" placeholder="Latitude" required>
+                        <input type="number" id="longitude" name="longitude" step="any" placeholder="Longitude" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="images">Upload Images (Optional)</label>
+                    <input type="file" id="images" name="images" multiple accept="image/*">
+                    <small>You can upload multiple images (max 10MB each)</small>
+                    <div id="imagePreview" class="image-preview"></div>
+                </div>
+
+                <button type="submit" class="btn-primary" style="width: 100%; margin-top: 1rem;">Submit Issue</button>
+            </form>
+        </div>
+    </main>
+
+    <script src="/script.js"></script>
+    <script>
+        let currentLat = null;
+        let currentLon = null;
+
+        // Smart back button - goes to appropriate dashboard based on user role
+        async function goBack() {
+            try {
+                const user = await getCurrentUser();
+                if (user) {
+                    if (user.role === 'ADMIN') {
+                        window.location.href = '/admin-panel.html';
+                    } else if (user.role === 'MUNICIPAL') {
+                        window.location.href = '/municipal-panel.html';
+                    } else {
+                        window.location.href = '/dashboard.html';
+                    }
+                } else {
+                    window.history.back();
+                }
+            } catch (error) {
+                console.error('Error in goBack:', error);
+                window.history.back();
+            }
+        }
+
+        // Get current location
+        document.getElementById("getLocationBtn").addEventListener("click", () => {
+            const statusEl = document.getElementById("locationStatus");
+            statusEl.textContent = "Getting location...";
+            statusEl.style.color = "var(--text-secondary)";
+
+            if (!navigator.geolocation) {
+                statusEl.textContent = "Geolocation not supported";
+                statusEl.style.color = "var(--accent-danger)";
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    currentLat = position.coords.latitude;
+                    currentLon = position.coords.longitude;
+                    
+                    document.getElementById("latitude").value = currentLat;
+                    document.getElementById("longitude").value = currentLon;
+                    document.querySelector(".location-inputs").style.display = "flex";
+                    statusEl.textContent = "✅ Location captured";
+                    statusEl.style.color = "var(--accent-secondary)";
+                },
+                () => {
+                    statusEl.textContent = "❌ Failed to get location. Please enter manually.";
+                    statusEl.style.color = "var(--accent-danger)";
+                    document.querySelector(".location-inputs").style.display = "flex";
+                }
+            );
+        });
+
+        // Image preview
+        document.getElementById("images").addEventListener("change", (e) => {
+            const preview = document.getElementById("imagePreview");
+            preview.innerHTML = "";
+            
+            Array.from(e.target.files).forEach(file => {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const img = document.createElement("img");
+                    img.src = event.target.result;
+                    img.className = "preview-image";
+                    preview.appendChild(img);
+                };
+                reader.readAsDataURL(file);
+            });
+        });
+
+        // Form submission
+        document.getElementById("reportIssueForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            if (!currentLat || !currentLon) {
+                alert("Please provide location coordinates");
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append("title", document.getElementById("title").value);
+            formData.append("category", document.getElementById("category").value);
+            formData.append("description", document.getElementById("description").value);
+            formData.append("address", document.getElementById("address").value);
+            formData.append("latitude", currentLat);
+            formData.append("longitude", currentLon);
+
+            const images = document.getElementById("images").files;
+            for (let i = 0; i < images.length; i++) {
+                formData.append("images", images[i]);
+            }
+
+            const submitBtn = e.target.querySelector("button[type='submit']");
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Submitting...";
+
+            const issue = await reportIssue(formData);
+            
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Submit Issue";
+        });
+    </script>
+</body>
+</html>

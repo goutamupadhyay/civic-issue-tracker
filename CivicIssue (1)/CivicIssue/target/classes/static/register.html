@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - Civic Issue Tracker</title>
+    <link rel="stylesheet" href="/style.css">
+    <style>
+        .role-selector {
+            display: flex;
+            gap: 1rem;
+            margin: 1rem 0;
+            justify-content: center;
+        }
+        
+        .role-option {
+            flex: 1;
+            padding: 1rem;
+            border: 2px solid var(--primary);
+            border-radius: 0.5rem;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s ease;
+            background: rgba(59, 130, 246, 0.05);
+        }
+        
+        .role-option:hover {
+            background: rgba(59, 130, 246, 0.15);
+            transform: translateY(-2px);
+        }
+        
+        .role-option.selected {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+        
+        .role-option h3 {
+            margin: 0 0 0.5rem 0;
+            font-size: 1.2rem;
+        }
+        
+        .role-option p {
+            margin: 0;
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .info-box {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid var(--primary);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin: 1rem 0;
+            display: none;
+        }
+
+        .info-box.show {
+            display: block;
+        }
+    </style>
+</head>
+<body class="auth-page">
+    <div class="container">
+        <h2>📝 Register</h2>
+        
+        <div class="role-selector">
+            <div class="role-option selected" onclick="selectRole('USER')" id="role-user">
+                <h3>👤 Citizen</h3>
+                <p>Report and track civic issues</p>
+            </div>
+            <div class="role-option" onclick="selectRole('MUNICIPAL')" id="role-municipal">
+                <h3>🏛️ Municipal Staff</h3>
+                <p>Manage and resolve issues</p>
+            </div>
+        </div>
+
+        <div class="info-box" id="municipal-info">
+            ⚠️ Municipal staff accounts require admin approval before login access is granted.
+        </div>
+
+        <input type="text" id="name" placeholder="Full Name" required>
+        <input type="email" id="email" placeholder="Email" required>
+        <input type="password" id="password" placeholder="Password" required>
+        <input type="text" id="address" placeholder="Address (Optional)">
+        <input type="text" id="phone" placeholder="Phone (Optional)">
+        <input type="hidden" id="role" value="USER">
+        <button onclick="register()">Register</button>
+        <p>Already have an account? <a href="/login.html">Login here</a></p>
+    </div>
+    <script src="/script.js"></script>
+    <script>
+        function selectRole(role) {
+            document.getElementById('role').value = role;
+            
+            // Update UI
+            document.getElementById('role-user').classList.toggle('selected', role === 'USER');
+            document.getElementById('role-municipal').classList.toggle('selected', role === 'MUNICIPAL');
+            
+            // Show/hide info box
+            const infoBox = document.getElementById('municipal-info');
+            if (role === 'MUNICIPAL') {
+                infoBox.classList.add('show');
+            } else {
+                infoBox.classList.remove('show');
+            }
+        }
+    </script>
+</body>
+</html>

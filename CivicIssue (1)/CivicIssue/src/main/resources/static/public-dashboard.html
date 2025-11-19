@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Public Issues - Civic Issue Tracker</title>
+    <link rel="stylesheet" href="/style.css">
+    <style>
+        .hero-section {
+            background: linear-gradient(135deg, var(--primary), var(--accent-primary));
+            color: white;
+            padding: 3rem 2rem;
+            text-align: center;
+            margin-bottom: 2rem;
+            border-radius: 1rem;
+        }
+
+        .hero-section h1 {
+            margin: 0 0 1rem 0;
+            font-size: 2.5rem;
+        }
+
+        .hero-section p {
+            margin: 0;
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .public-filters {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 20px var(--shadow-lg);
+        }
+
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .filter-grid select, .filter-grid input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-size: 1rem;
+        }
+
+        .quick-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .quick-stat {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        .quick-stat h3 {
+            margin: 0;
+            font-size: 2rem;
+            color: var(--primary);
+        }
+
+        .quick-stat p {
+            margin: 0.5rem 0 0 0;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .issues-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .public-issue-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            overflow: hidden;
+            box-shadow: 0 2px 8px var(--shadow-sm);
+            transition: all 0.3s ease;
+        }
+
+        .public-issue-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px var(--shadow-md);
+        }
+
+        .issue-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            background: var(--bg-secondary);
+        }
+
+        .issue-content {
+            padding: 1.5rem;
+        }
+
+        .issue-title {
+            margin: 0 0 0.5rem 0;
+            font-size: 1.25rem;
+            color: var(--text-primary);
+        }
+
+        .issue-description {
+            color: var(--text-secondary);
+            margin: 0.5rem 0;
+            line-height: 1.5;
+        }
+
+        .issue-badges {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin: 1rem 0;
+        }
+
+        .badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 1rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .badge-status {
+            background: rgba(59, 130, 246, 0.2);
+            color: var(--primary);
+        }
+
+        .badge-category {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--accent-secondary);
+        }
+
+        .issue-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .issue-stats-row {
+            display: flex;
+            gap: 1rem;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .view-btn {
+            padding: 0.5rem 1.5rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .view-btn:hover {
+            background: var(--accent-primary);
+            transform: scale(1.05);
+        }
+
+        .no-issues {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-secondary);
+        }
+
+        .no-issues h3 {
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .auth-prompt {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid var(--primary);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .auth-prompt h3 {
+            margin: 0 0 1rem 0;
+            color: var(--primary);
+        }
+
+        .auth-prompt .btn-group {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+    <header class="top-header">
+        <h1 class="app-title">🏙️ Civic Issue Tracker</h1>
+        <div class="header-actions">
+            <a href="/login.html" class="btn-secondary">🔐 Login</a>
+            <a href="/register.html" class="btn-primary">📝 Register</a>
+        </div>
+    </header>
+
+    <main class="admin-container">
+        <div class="hero-section">
+            <h1>🌍 Public Civic Issues Dashboard</h1>
+            <p>Track and monitor civic issues in your community. Join us to make a difference!</p>
+        </div>
+
+        <div class="auth-prompt">
+            <h3>📢 Want to report an issue or vote?</h3>
+            <p style="margin-bottom: 1rem;">Join our community to report issues, vote, and make your voice heard!</p>
+            <div class="btn-group">
+                <a href="/register.html" class="btn-primary">Create Account</a>
+                <a href="/login.html" class="btn-secondary">Sign In</a>
+            </div>
+        </div>
+
+        <div class="quick-stats">
+            <div class="quick-stat">
+                <h3 id="totalIssues">0</h3>
+                <p>Total Issues</p>
+            </div>
+            <div class="quick-stat">
+                <h3 id="openIssues">0</h3>
+                <p>Open Issues</p>
+            </div>
+            <div class="quick-stat">
+                <h3 id="resolvedIssues">0</h3>
+                <p>Resolved</p>
+            </div>
+            <div class="quick-stat">
+                <h3 id="inProgressIssues">0</h3>
+                <p>In Progress</p>
+            </div>
+        </div>
+
+        <div class="public-filters">
+            <h2 style="margin: 0 0 1.5rem 0; color: var(--text-primary);">🔍 Filter Issues</h2>
+            <div class="filter-grid">
+                <select id="statusFilter">
+                    <option value="">All Statuses</option>
+                    <option value="RECEIVED">Received</option>
+                    <option value="IN_PROGRESS">In Progress</option>
+                    <option value="RESOLVED">Resolved</option>
+                    <option value="CLOSED">Closed</option>
+                </select>
+                <select id="categoryFilter">
+                    <option value="">All Categories</option>
+                    <option value="POTHOLES">Potholes</option>
+                    <option value="STREETLIGHT_FAILURE">Streetlight Failure</option>
+                    <option value="GARBAGE_DISPOSAL">Garbage Disposal</option>
+                    <option value="WATER_LEAKAGE">Water Leakage</option>
+                    <option value="NOISE_POLLUTION">Noise Pollution</option>
+                    <option value="ROAD_DAMAGE">Road Damage</option>
+                    <option value="DRAINAGE_ISSUE">Drainage Issue</option>
+                    <option value="OTHER">Other</option>
+                </select>
+                <input type="text" id="searchQuery" placeholder="Search by title or location...">
+                <button onclick="loadPublicIssues()" class="btn-primary" style="height: 100%;">Apply Filters</button>
+            </div>
+        </div>
+
+        <div id="issuesContainer" class="issues-grid"></div>
+    </main>
+
+    <script src="/script.js"></script>
+    <script>
+        let allIssues = [];
+
+        async function loadPublicIssues() {
+            try {
+                const status = document.getElementById('statusFilter').value;
+                const category = document.getElementById('categoryFilter').value;
+                const searchQuery = document.getElementById('searchQuery').value.toLowerCase();
+
+                const response = await fetch(`${baseUrl}/issues`, {
+                    credentials: 'include'
+                });
+
+                if (response.ok) {
+                    allIssues = await response.json();
+                    
+                    // Apply filters
+                    let filteredIssues = allIssues;
+                    
+                    if (status) {
+                        filteredIssues = filteredIssues.filter(i => i.status === status);
+                    }
+                    
+                    if (category) {
+                        filteredIssues = filteredIssues.filter(i => i.category === category);
+                    }
+                    
+                    if (searchQuery) {
+                        filteredIssues = filteredIssues.filter(i => 
+                            i.title.toLowerCase().includes(searchQuery) ||
+                            (i.address && i.address.toLowerCase().includes(searchQuery)) ||
+                            (i.description && i.description.toLowerCase().includes(searchQuery))
+                        );
+                    }
+
+                    displayIssues(filteredIssues);
+                    updateStats(allIssues);
+                } else {
+                    console.error('Failed to load issues');
+                }
+            } catch (error) {
+                console.error('Error loading issues:', error);
+            }
+        }
+
+        function displayIssues(issues) {
+            const container = document.getElementById('issuesContainer');
+            
+            if (!issues || issues.length === 0) {
+                container.innerHTML = `
+                    <div class="no-issues" style="grid-column: 1 / -1;">
+                        <h3>No issues found</h3>
+                        <p>Try adjusting your filters or be the first to report an issue!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = issues.map(issue => {
+                const imageUrl = issue.images && issue.images.length > 0 
+                    ? `/uploads/${issue.images[0]}`
+                    : 'https://via.placeholder.com/350x200?text=No+Image';
+
+                return `
+                    <div class="public-issue-card">
+                        <img src="${imageUrl}" alt="${issue.title}" class="issue-image" onerror="this.src='https://via.placeholder.com/350x200?text=No+Image'">
+                        <div class="issue-content">
+                            <h3 class="issue-title">${issue.title}</h3>
+                            <div class="issue-badges">
+                                <span class="badge badge-status">${issue.status.replace('_', ' ')}</span>
+                                <span class="badge badge-category">${getCategoryLabel(issue.category)}</span>
+                            </div>
+                            <p class="issue-description">${issue.description.substring(0, 120)}${issue.description.length > 120 ? '...' : ''}</p>
+                            <p style="color: var(--text-secondary); font-size: 0.9rem; margin: 0.5rem 0;">
+                                📍 ${issue.address || 'Location not specified'}
+                            </p>
+                            <div class="issue-footer">
+                                <div class="issue-stats-row">
+                                    <span>👍 ${issue.upvoteCount || 0}</span>
+                                    <span>💬 ${issue.commentCount || 0}</span>
+                                    <span>⭐ ${issue.priority || 0}</span>
+                                </div>
+                                <button onclick="viewIssueDetails(${issue.id})" class="view-btn">View</button>
+                            </div>
+                            <p style="color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.5rem;">
+                                Reported by ${issue.reportedByName} on ${formatDate(issue.createdAt)}
+                            </p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateStats(issues) {
+            document.getElementById('totalIssues').textContent = issues.length;
+            
+            const open = issues.filter(i => i.status === 'RECEIVED').length;
+            const resolved = issues.filter(i => i.status === 'RESOLVED' || i.status === 'CLOSED').length;
+            const inProgress = issues.filter(i => i.status === 'IN_PROGRESS').length;
+            
+            document.getElementById('openIssues').textContent = open;
+            document.getElementById('resolvedIssues').textContent = resolved;
+            document.getElementById('inProgressIssues').textContent = inProgress;
+        }
+
+        function viewIssueDetails(issueId) {
+            window.location.href = `/issue-details.html?id=${issueId}`;
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadPublicIssues();
+            
+            // Add enter key support for search
+            document.getElementById('searchQuery').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    loadPublicIssues();
+                }
+            });
+        });
+    </script>
+</body>
+</html>

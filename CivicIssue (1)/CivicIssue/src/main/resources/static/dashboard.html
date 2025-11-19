@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Civic Issue Tracker</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <!-- LOCATION POPUP -->
+    <div id="locationPopup" class="popup-bg" style="display: none;">
+        <div class="popup-box">
+            <h2>📍 Allow Location Access</h2>
+            <p>We need your location to show nearby civic issues within 20km.</p>
+            <button id="getLocationBtn" class="btn-primary">Get My Location</button>
+            <p id="status"></p>
+        </div>
+    </div>
+
+    <!-- TOP HEADER -->
+    <header class="top-header">
+        <h1 class="app-title">🏛️ Civic Issue Tracker</h1>
+        <div class="header-actions">
+            <a href="/report-issue.html" class="btn-primary">+ Report Issue</a>
+            <a href="/admin-panel.html" id="adminPanelLink" class="btn-secondary" style="display: none;">🏛️ Admin Panel</a>
+            <a href="/municipal-panel.html" id="municipalPanelLink" class="btn-secondary" style="display: none;">🏢 Municipal Panel</a>
+            
+            <!-- Notification Bell -->
+            <div class="notification-bell-container">
+                <div id="notificationBell" class="notification-bell" onclick="toggleNotificationDropdown()">
+                    🔔
+                    <span id="notificationBadge" class="notification-badge" style="display: none;">0</span>
+                </div>
+                <div id="notificationDropdown" class="notification-dropdown">
+                    <div class="notification-header">
+                        <h3>🔔 Notifications</h3>
+                        <div class="notification-header-actions">
+                            <button class="btn-notification" onclick="event.stopPropagation(); markAllNotificationsAsRead()">Mark all read</button>
+                        </div>
+                    </div>
+                    <div id="notificationList" class="notification-list">
+                        <div class="notification-empty">
+                            <div class="notification-empty-icon">🔔</div>
+                            <p>No notifications yet</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="profile-area" onclick="showUserMenu()">
+                <img id="headerProfileImg" src="https://cdn-icons-png.flaticon.com/512/149/149071.png" class="profile-img" alt="Profile" onclick="event.stopPropagation(); window.location.href='/profile.html';">
+                <span class="username" id="username" onclick="event.stopPropagation(); window.location.href='/profile.html';">Loading...</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="feed">
+        <div class="dashboard-header">
+            <h2>My Dashboard</h2>
+            <div class="filters">
+                <select id="statusFilter">
+                    <option value="">All Statuses</option>
+                    <option value="RECEIVED">Received</option>
+                    <option value="IN_PROGRESS">In Progress</option>
+                    <option value="RESOLVED">Resolved</option>
+                </select>
+                <select id="categoryFilter">
+                    <option value="">All Categories</option>
+                    <option value="POTHOLES">Potholes</option>
+                    <option value="STREETLIGHT_FAILURE">Streetlight Failure</option>
+                    <option value="GARBAGE_DISPOSAL">Garbage Disposal</option>
+                    <option value="WATER_LEAKAGE">Water Leakage</option>
+                    <option value="NOISE_POLLUTION">Noise Pollution</option>
+                    <option value="ROAD_DAMAGE">Road Damage</option>
+                    <option value="DRAINAGE_ISSUE">Drainage Issue</option>
+                    <option value="OTHER">Other</option>
+                </select>
+                <button onclick="applyFilters()" class="btn-secondary">Filter</button>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('nearby')" id="tab-nearby">📍 Nearby Issues</button>
+            <button class="tab" onclick="switchTab('my-issues')" id="tab-my-issues">📋 My Issues</button>
+        </div>
+
+        <!-- Nearby Issues Section -->
+        <div id="nearby-section">
+            <h3 style="margin-bottom: 1rem; color: var(--text-primary);">Nearby Issues (within 20 km)</h3>
+            <div id="issues-container" class="issues"></div>
+            <div id="noIssues" class="no-issues" style="display: none;">
+                <p>No issues found nearby. Be the first to report one!</p>
+                <a href="/report-issue.html" class="btn-primary">Report Issue</a>
+            </div>
+        </div>
+
+        <!-- My Issues Section -->
+        <div id="my-issues-section" style="display: none;">
+            <h3 style="margin-bottom: 1rem; color: var(--text-primary);">Issues Reported by Me</h3>
+            <div id="my-issues-container" class="issues"></div>
+            <div id="noMyIssues" class="no-issues" style="display: none;">
+                <p>You haven't reported any issues yet.</p>
+                <a href="/report-issue.html" class="btn-primary">Report Your First Issue</a>
+            </div>
+        </div>
+    </main>
+
+    <script src="/script.js"></script>
+    <script>
+        let currentTab = 'nearby';
+        // userLocation is already declared in script.js
+
+        // Switch between tabs
+        function switchTab(tab) {
+            console.log("Switching to tab:", tab);
+            currentTab = tab;
+            
+            // Update tab buttons
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            const activeTab = document.getElementById(`tab-${tab}`);
+            if (activeTab) {
+                activeTab.classList.add('active');
+            }
+            
+            // Show/hide sections
+            const nearbySection = document.getElementById('nearby-section');
+            const myIssuesSection = document.getElementById('my-issues-section');
+            
+            if (tab === 'nearby') {
+                if (nearbySection) nearbySection.style.display = 'block';
+                if (myIssuesSection) myIssuesSection.style.display = 'none';
+                loadNearbyIssues();
+            } else if (tab === 'my-issues') {
+                if (nearbySection) nearbySection.style.display = 'none';
+                if (myIssuesSection) myIssuesSection.style.display = 'block';
+                loadMyIssues();
+            }
+        }
+
+        // Get location
+        function getLocation() {
+            const status = document.getElementById("status");
+            if (status) status.textContent = "Getting your location...";
+
+            if (!navigator.geolocation) {
+                if (status) status.textContent = "Your browser does not support location.";
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                async (pos) => {
+                    const lat = pos.coords.latitude;
+                    const lon = pos.coords.longitude;
+                    userLocation = { lat, lon };
+
+                    if (status) status.textContent = "Location found. Saving...";
+
+                    await updateLocation(lat, lon);
+                    localStorage.setItem("userLocation", JSON.stringify(userLocation));
+
+                    const popup = document.getElementById("locationPopup");
+                    if (popup) popup.style.display = "none";
+
+                    await loadNearbyIssues();
+                },
+                () => {
+                    if (status) status.textContent = "Please allow location to continue!";
+                }
+            );
+        }
+
+        // Load nearby issues
+        async function loadNearbyIssues() {
+            // First try to get location from user profile
+            if (!userLocation.lat || !userLocation.lon) {
+                try {
+                    const user = await getCurrentUser();
+                    if (user && user.latitude && user.longitude) {
+                        userLocation = { lat: user.latitude, lon: user.longitude };
+                        localStorage.setItem("userLocation", JSON.stringify(userLocation));
+                    } else {
+                        const savedLocation = localStorage.getItem("userLocation");
+                        if (savedLocation) {
+                            userLocation = JSON.parse(savedLocation);
+                        } else {
+                            document.getElementById("locationPopup").style.display = "flex";
+                            return;
+                        }
+                    }
+                } catch (error) {
+                    console.error("Error getting user location:", error);
+                    const savedLocation = localStorage.getItem("userLocation");
+                    if (savedLocation) {
+                        userLocation = JSON.parse(savedLocation);
+                    } else {
+                        document.getElementById("locationPopup").style.display = "flex";
+                        return;
+                    }
+                }
+            }
+
+            if (!userLocation.lat || !userLocation.lon) {
+                document.getElementById("locationPopup").style.display = "flex";
+                return;
+            }
+
+            await fetchAndDisplayIssues();
+        }
+
+        async function fetchAndDisplayIssues() {
+            const status = document.getElementById("statusFilter")?.value || null;
+            const category = document.getElementById("categoryFilter")?.value || null;
+            
+            const loadingEl = document.getElementById("loadingIssues");
+            const container = document.getElementById("issues-container");
+            
+            try {
+                if (loadingEl) loadingEl.style.display = "block";
+                if (container) container.style.display = "none";
+                
+                console.log("Fetching issues for location:", userLocation);
+                const issues = await getNearbyIssues(userLocation.lat, userLocation.lon, 20, status, category);
+                console.log("Received issues:", issues);
+                
+                if (loadingEl) loadingEl.style.display = "none";
+                displayIssues(issues, 'issues-container', 'noIssues');
+            } catch (error) {
+                console.error("Error loading issues:", error);
+                if (loadingEl) loadingEl.style.display = "none";
+                if (container) {
+                    container.style.display = "block";
+                    container.innerHTML = 
+                        "<p style='color: var(--text-secondary); padding: 2rem; text-align: center;'>Error loading issues. Please try again.</p>";
+                }
+            }
+        }
+
+        // Load my issues
+        async function loadMyIssues() {
+            const loadingEl = document.getElementById("loadingMyIssues");
+            const container = document.getElementById("my-issues-container");
+            
+            try {
+                if (loadingEl) loadingEl.style.display = "block";
+                if (container) container.style.display = "none";
+                
+                const issues = await getMyIssues();
+                console.log("Received my issues:", issues);
+                
+                if (loadingEl) loadingEl.style.display = "none";
+                displayIssues(issues, 'my-issues-container', 'noMyIssues');
+            } catch (error) {
+                console.error("Error loading my issues:", error);
+                if (loadingEl) loadingEl.style.display = "none";
+                if (container) {
+                    container.style.display = "block";
+                    container.innerHTML = 
+                        "<p style='color: var(--text-secondary); padding: 2rem; text-align: center;'>Error loading your issues. Please try again.</p>";
+                }
+            }
+        }
+
+        // Display issues
+        function displayIssues(issues, containerId, noIssuesId) {
+            const container = document.getElementById(containerId);
+            const noIssues = document.getElementById(noIssuesId);
+            
+            if (!container) {
+                console.error("Container not found:", containerId);
+                return;
+            }
+
+            container.innerHTML = "";
+
+            if (!issues || issues.length === 0) {
+                container.style.display = "none";
+                if (noIssues) noIssues.style.display = "block";
+                return;
+            }
+
+            container.style.display = "grid";
+            if (noIssues) noIssues.style.display = "none";
+
+            issues.forEach(issue => {
+                const card = document.createElement("div");
+                card.className = "issue-card";
+                card.innerHTML = `
+                    <div class="issue-card-header">
+                        <h3>${escapeHtml(issue.title || 'Untitled')}</h3>
+                        <span class="status-badge" style="background-color: ${getStatusColor(issue.status)}">
+                            ${(issue.status || '').replace(/_/g, ' ')}
+                        </span>
+                    </div>
+                    <span class="issue-category">${getCategoryLabel(issue.category)}</span>
+                    <p class="issue-location">📍 ${escapeHtml(issue.address || 'Location not specified')}</p>
+                    ${issue.distanceKm ? `<p class="issue-distance">${issue.distanceKm.toFixed(2)} km away</p>` : ''}
+                    <div class="issue-stats">
+                        <span>👍 ${issue.upvoteCount || 0}</span>
+                        <span>👎 ${issue.downvoteCount || 0}</span>
+                        <span>💬 ${issue.commentCount || 0}</span>
+                    </div>
+                    <a href="/issue-details.html?id=${issue.id}" class="btn-primary" style="margin-top: 1rem; display: block; text-align: center;">View Details</a>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function applyFilters() {
+            if (currentTab === 'nearby') {
+                loadNearbyIssues();
+            } else {
+                loadMyIssues();
+            }
+        }
+
+        async function loadUserInfo() {
+            try {
+                const user = await getCurrentUser();
+                if (user) {
+                    document.getElementById("username").textContent = user.name || user.email;
+                    localStorage.setItem("email", user.email);
+                    
+                    // Update profile picture in header
+                    if (user.profilePicture) {
+                        document.getElementById("headerProfileImg").src = `http://localhost:8080${user.profilePicture}`;
+                    }
+                    
+                    // Show admin panel link if user is admin
+                    if (user.role === 'ADMIN') {
+                        document.getElementById("adminPanelLink").style.display = "inline-block";
+                    }
+                    
+                    // Show municipal panel link if user is municipal staff
+                    if (user.role === 'MUNICIPAL') {
+                        document.getElementById("municipalPanelLink").style.display = "inline-block";
+                    }
+                    
+                    const unreadCount = await getUnreadCount();
+                    if (unreadCount > 0) {
+                        document.getElementById("notificationBadge").textContent = unreadCount;
+                        document.getElementById("notificationBadge").style.display = "inline-block";
+                    }
+                }
+            } catch (error) {
+                console.error("Error loading user info:", error);
+            }
+        }
+
+        function showUserMenu() {
+            if (confirm("Do you want to logout?")) {
+                window.location.href = "/logout";
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', async () => {
+            console.log("Dashboard initializing...");
+            
+            await loadUserInfo();
+            
+            // Check if user wants to bypass redirect (e.g., admin viewing user dashboard)
+            const urlParams = new URLSearchParams(window.location.search);
+            const bypassRedirect = urlParams.get('view') === 'user';
+            
+            // Redirect admins and municipal staff to their respective panels if they land here
+            // (unless they explicitly want to view the user dashboard)
+            if (currentUser && !bypassRedirect) {
+                if (currentUser.role === 'ADMIN') {
+                    console.log('Admin detected, redirecting to admin panel...');
+                    window.location.href = '/admin-panel.html';
+                    return;
+                } else if (currentUser.role === 'MUNICIPAL') {
+                    console.log('Municipal staff detected, redirecting to municipal panel...');
+                    window.location.href = '/municipal-panel.html';
+                    return;
+                }
+            }
+            
+            const savedLocation = localStorage.getItem("userLocation");
+            if (savedLocation) {
+                try {
+                    userLocation = JSON.parse(savedLocation);
+                    console.log("Loaded saved location:", userLocation);
+                } catch (e) {
+                    console.error("Error parsing saved location:", e);
+                }
+            }
+            
+            const locationBtn = document.getElementById("getLocationBtn");
+            if (locationBtn) {
+                locationBtn.addEventListener("click", getLocation);
+            }
+            
+            await loadNearbyIssues();
+            
+            const statusFilter = document.getElementById("statusFilter");
+            const categoryFilter = document.getElementById("categoryFilter");
+            if (statusFilter) statusFilter.addEventListener("change", applyFilters);
+            if (categoryFilter) categoryFilter.addEventListener("change", applyFilters);
+            
+            console.log("Dashboard initialized successfully");
+        });
+    </script>
+</body>
+</html>

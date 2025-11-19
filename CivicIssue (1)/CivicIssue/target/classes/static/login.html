@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Civic Issue Tracker</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body class="auth-page">
+    <div class="container">
+        <h2>🔐 Login</h2>
+
+        <div id="error-message" style="display: none; color: var(--accent-danger); margin-bottom: 1rem; text-align: center; padding: 0.75rem; background: rgba(239, 68, 68, 0.1); border-radius: 0.5rem;">
+            ❌ Invalid email or password. Please try again.
+        </div>
+
+        <div id="logout-message" style="display: none; color: var(--accent-secondary); margin-bottom: 1rem; text-align: center; padding: 0.75rem; background: rgba(16, 185, 129, 0.1); border-radius: 0.5rem;">
+            ✅ You have been logged out successfully.
+        </div>
+
+        <form action="/api/users/login" method="post">
+            <input type="email" name="email" placeholder="Email" required autofocus>
+            <input type="password" name="password" placeholder="Password" required>
+            <button type="submit">Login</button>
+        </form>
+
+        <p>Don't have an account? <a href="/register.html">Register here</a></p>
+    </div>
+
+    <script src="/script.js"></script>
+    <script>
+        // Check for error parameter
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('error') === 'true') {
+            document.getElementById('error-message').style.display = 'block';
+        }
+        if (urlParams.get('logout') === 'true') {
+            document.getElementById('logout-message').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
